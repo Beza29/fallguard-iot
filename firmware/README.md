@@ -1,4 +1,4 @@
-#Firmware (Role A: Devices)
+# Firmware (Role A: Devices)
 
 Owner: Lyna Bouchareb
 
