@@ -1,0 +1,78 @@
+[
+    {
+        "id": "4b42f45161f7bbdd",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "7b31c569c261ce23",
+        "type": "mqtt-broker",
+        "name": "FallGuard broker",
+        "broker": "mosquitto",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "52fc65d3b3f22934",
+        "type": "mqtt in",
+        "z": "4b42f45161f7bbdd",
+        "name": "All carehome messages",
+        "topic": "carehome/#",
+        "qos": "2",
+        "datatype": "json",
+        "broker": "7b31c569c261ce23",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 200,
+        "y": 60,
+        "wires": [
+            [
+                "6bbf5bd435b6f8a7"
+            ]
+        ]
+    },
+    {
+        "id": "6bbf5bd435b6f8a7",
+        "type": "debug",
+        "z": "4b42f45161f7bbdd",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 440,
+        "y": 60,
+        "wires": []
+    }
+]
