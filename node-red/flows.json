@@ -39,6 +39,21 @@
         "sessionExpiry": ""
     },
     {
+        "id": "deb09393250aafaf",
+        "type": "influxdb",
+        "hostname": "influxdb",
+        "port": 8086,
+        "protocol": "http",
+        "database": "fallguard",
+        "name": "FallGuard InfluxDB",
+        "usetls": false,
+        "tls": "",
+        "influxdbVersion": "1.x",
+        "url": "http://localhost:8086",
+        "timeout": 10,
+        "rejectUnauthorized": true
+    },
+    {
         "id": "52fc65d3b3f22934",
         "type": "mqtt in",
         "z": "4b42f45161f7bbdd",
@@ -55,7 +70,8 @@
         "y": 60,
         "wires": [
             [
-                "6bbf5bd435b6f8a7"
+                "6bbf5bd435b6f8a7",
+                "847660653d573bf4"
             ]
         ]
     },
@@ -72,6 +88,44 @@
         "statusVal": "",
         "statusType": "auto",
         "x": 440,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "847660653d573bf4",
+        "type": "function",
+        "z": "4b42f45161f7bbdd",
+        "name": "InfluxDB format",
+        "func": "// Topic: carehome/<room>/<type>/<id>/<kind>\nconst parts = msg.topic.split('/');\nconst room = parts[1];\nconst type = parts[2];\nconst device = parts[3];\nconst kind = parts[4];          // telemetry, event, state...\n\nconst p = msg.payload;\nif (typeof p !== 'object' || p === null) return null;\n\n// Keep the measured values as fields\nconst fields = {};\nfor (const [key, value] of Object.entries(p)) {\n    if (key === 'ts') continue;\n    if (typeof value === 'number') fields[key] = value;\n    else if (typeof value === 'boolean') fields[key] = value ? 1 : 0;\n    else if (typeof value === 'string') fields[key] = value;\n}\nif (Object.keys(fields).length === 0) return null;\n\n// Use the device's own time (UTC) when it is valid\nconst t = Date.parse(p.ts);\nif (!isNaN(t)) fields.time = new Date(t);\n\nmsg.measurement = kind;\nmsg.payload = [fields, { room: room, type: type, device: device }];\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 660,
+        "y": 60,
+        "wires": [
+            [
+                "14b6104434a8b10a"
+            ]
+        ]
+    },
+    {
+        "id": "14b6104434a8b10a",
+        "type": "influxdb out",
+        "z": "4b42f45161f7bbdd",
+        "influxdb": "deb09393250aafaf",
+        "name": "Store readings",
+        "measurement": "",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "organisation",
+        "bucket": "bucket",
+        "x": 880,
         "y": 60,
         "wires": []
     }
