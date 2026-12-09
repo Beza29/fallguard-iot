@@ -30,7 +30,7 @@ services:
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
     volumes:
-      - nodered-data:/data
+    - ./node-red:/data
     depends_on: [mosquitto, influxdb]
     restart: unless-stopped
 
@@ -50,5 +50,4 @@ services:
 
 volumes:
   influx-data:
-  nodered-data:
   grafana-data:

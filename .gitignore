@@ -224,3 +224,13 @@ __marimo__/
 
 # Firmware secrets
 firmware/**/secrets.h
+
+# Node-RED (part C): keep only flows.json and package.json in Git
+node-red/node_modules/
+node-red/.npm/
+node-red/lib/
+node-red/context/
+node-red/.config.*.json
+node-red/.config.*.json.backup
+node-red/flows_cred.json
+node-red/*.backup
