@@ -88,8 +88,8 @@
         "complete": "false",
         "statusVal": "",
         "statusType": "auto",
-        "x": 440,
-        "y": 180,
+        "x": 360,
+        "y": 140,
         "wires": []
     },
     {
@@ -142,11 +142,57 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 730,
-        "y": 180,
+        "x": 630,
+        "y": 140,
         "wires": [
-            [],
-            [],
+            [
+                "148dcad2bfa1d4af"
+            ],
+            [
+                "a792a155bc14daec"
+            ],
+            [
+                "14b6104434a8b10a"
+            ]
+        ]
+    },
+    {
+        "id": "148dcad2bfa1d4af",
+        "type": "mqtt out",
+        "z": "4b42f45161f7bbdd",
+        "name": "Alarm command",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "7b31c569c261ce23",
+        "x": 920,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "a792a155bc14daec",
+        "type": "http request",
+        "z": "4b42f45161f7bbdd",
+        "name": "Send Telegram",
+        "method": "use",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 920,
+        "y": 200,
+        "wires": [
             []
         ]
     }
