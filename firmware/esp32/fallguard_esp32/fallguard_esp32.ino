@@ -4,8 +4,8 @@
 #include <time.h>
 #include "secrets.h"
 
-//pin where the dht11 data wire is plugged
-#define DHT_PIN 4
+//dht11 data wire on TX2 = gpio 17
+#define DHT_PIN 17
 #define DHT_TYPE DHT11
 //pin of the alarm, 2 = blue led on the esp32 board
 #define ALARM_PIN 2
