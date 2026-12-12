@@ -30,7 +30,7 @@ services:
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
     volumes:
-    - ./node-red:/data
+      - ./node-red:/data
     depends_on: [mosquitto, influxdb]
     restart: unless-stopped
 
@@ -47,7 +47,12 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     depends_on: [influxdb]
     restart: unless-stopped
-
+  simulator:
+    build: ./simulator
+    environment:
+      BROKER: mosquitto
+    depends_on: [mosquitto]
+    restart: unless-stopped
 volumes:
   influx-data:
   grafana-data:
