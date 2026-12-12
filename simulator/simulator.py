@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 import paho.mqtt.client as mqtt
 
-BROKER = "localhost"   # Mosquitto runs on this PC (later: the Raspberry Pi's IP)
+BROKER = sys.argv[1] if len(sys.argv) > 1 else "localhost"   # e.g. python simulator.py fallguard-pi.local
 PORT = 1883
 ROOMS = [2, 3, 4, 5, 6]            # rooms with a simulated environment sensor
 MOTION_ROOMS = [1, 2, 3, 4, 5, 6]  # every room has a simulated motion sensor
