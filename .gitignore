@@ -235,3 +235,4 @@ node-red/.config.*.json.backup
 node-red/flows_cred.json
 node-red/*.backup
 node-red/.sessions.json
+node-red/settings.js
