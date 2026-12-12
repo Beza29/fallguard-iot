@@ -60,7 +60,7 @@
         "name": "All carehome messages",
         "topic": "carehome/#",
         "qos": "2",
-        "datatype": "json",
+        "datatype": "auto-detect",
         "broker": "7b31c569c261ce23",
         "nl": false,
         "rap": true,
@@ -72,7 +72,8 @@
             [
                 "6bbf5bd435b6f8a7",
                 "847660653d573bf4",
-                "0442124022dd46af"
+                "0442124022dd46af",
+                "bc33f5e4e89363b0"
             ]
         ]
     },
@@ -289,6 +290,58 @@
             ],
             [
                 "3f185c4c1be13bf8"
+            ]
+        ]
+    },
+    {
+        "id": "bc33f5e4e89363b0",
+        "type": "function",
+        "z": "4b42f45161f7bbdd",
+        "name": "Rule 6 - Device problem",
+        "func": "// Rule 6: device offline (Last Will) or battery below 15 %\nconst BATTERY_LOW = 15;\n\nconst parts = msg.topic.split('/');\nconst room = parts[1], type = parts[2], device = parts[3], kind = parts[4];\nconst p = msg.payload;\nconst devices = context.get('devices') || {};\nconst d = devices[device] || { batteryAlerted: false, offline: false };\nlet telegramMsg = null, logMsg = null;\n\n// 6a: low battery\nif (kind === 'telemetry' && p && typeof p.battery === 'number') {\n    if (p.battery < BATTERY_LOW && !d.batteryAlerted) {\n        d.batteryAlerted = true;\n        telegramMsg = telegram(`Maintenance: battery of ${device} in ${room} is low (${p.battery} %).`);\n        logMsg = log('battery_low', { battery: p.battery });\n        node.status({ fill: 'yellow', shape: 'dot', text: `${device}: battery ${p.battery} %` });\n    } else if (p.battery >= BATTERY_LOW + 5) {\n        d.batteryAlerted = false;     // charged again\n    }\n}\n\n// 6b: offline / online (status topic, plain text or JSON)\nif (kind === 'status') {\n    const s = String(typeof p === 'string' ? p : (p && (p.status || p.state)) || '').trim().toLowerCase();\n    if (s === 'offline' && !d.offline) {\n        d.offline = true;\n        telegramMsg = telegram(`Maintenance: device ${device} in ${room} is OFFLINE.`);\n        logMsg = log('offline');\n        node.status({ fill: 'red', shape: 'dot', text: `${device}: OFFLINE` });\n    } else if (s === 'online' && d.offline) {\n        d.offline = false;\n        telegramMsg = telegram(`${device} in ${room} is back online.`);\n        logMsg = log('online');\n        node.status({ fill: 'green', shape: 'dot', text: `${device}: online` });\n    }\n}\n\ndevices[device] = d;\ncontext.set('devices', devices);\nreturn [telegramMsg, logMsg];\n\nfunction telegram(text) {\n    return {\n        url: `https://api.telegram.org/bot${env.get('TELEGRAM_TOKEN')}/sendMessage`,\n        method: 'POST', headers: { 'Content-Type': 'application/json' },\n        payload: { chat_id: env.get('TELEGRAM_CHAT_ID'), text: text }\n    };\n}\nfunction log(status, fields) {\n    return {\n        measurement: 'alerts',\n        payload: [Object.assign({ status: status }, fields || {}), { rule: 'device', room: room, device: device }]\n    };\n}",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 420,
+        "wires": [
+            [
+                "a792a155bc14daec"
+            ],
+            [
+                "14b6104434a8b10a"
+            ]
+        ]
+    },
+    {
+        "id": "26a131b54fa38209",
+        "type": "inject",
+        "z": "4b42f45161f7bbdd",
+        "name": "Test: e1 offline",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "carehome/room1/env/e1/status",
+        "payload": "offline",
+        "payloadType": "str",
+        "x": 350,
+        "y": 480,
+        "wires": [
+            [
+                "bc33f5e4e89363b0"
             ]
         ]
     }
