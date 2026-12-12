@@ -66,8 +66,8 @@
         "rap": true,
         "rh": 0,
         "inputs": 0,
-        "x": 200,
-        "y": 60,
+        "x": 160,
+        "y": 40,
         "wires": [
             [
                 "6bbf5bd435b6f8a7",
@@ -88,7 +88,7 @@
         "complete": "false",
         "statusVal": "",
         "statusType": "auto",
-        "x": 360,
+        "x": 200,
         "y": 140,
         "wires": []
     },
@@ -104,8 +104,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 660,
-        "y": 60,
+        "x": 480,
+        "y": 40,
         "wires": [
             [
                 "14b6104434a8b10a"
@@ -126,8 +126,8 @@
         "retentionPolicyV18Flux": "",
         "org": "organisation",
         "bucket": "bucket",
-        "x": 880,
-        "y": 60,
+        "x": 900,
+        "y": 40,
         "wires": []
     },
     {
@@ -142,7 +142,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 630,
+        "x": 490,
         "y": 140,
         "wires": [
             [
@@ -170,8 +170,8 @@
         "correl": "",
         "expiry": "",
         "broker": "7b31c569c261ce23",
-        "x": 920,
-        "y": 120,
+        "x": 900,
+        "y": 140,
         "wires": []
     },
     {
@@ -190,10 +190,106 @@
         "authType": "",
         "senderr": false,
         "headers": [],
-        "x": 920,
-        "y": 200,
+        "x": 900,
+        "y": 240,
         "wires": [
             []
+        ]
+    },
+    {
+        "id": "206b587b49a3b17b",
+        "type": "http in",
+        "z": "4b42f45161f7bbdd",
+        "name": "Carer page",
+        "url": "/ack",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 260,
+        "y": 240,
+        "wires": [
+            [
+                "8e38d83acd256f7a"
+            ]
+        ]
+    },
+    {
+        "id": "8e38d83acd256f7a",
+        "type": "function",
+        "z": "4b42f45161f7bbdd",
+        "name": "Build carer page",
+        "func": "// Carer page: lists confirmed falls with an \"I'm on my way\" button\nconst falls = flow.get('falls') || {};\nconst now = Date.now();\nlet rows = '';\n\nfor (const [device, f] of Object.entries(falls)) {\n    if (f.state !== 'confirmed') continue;\n    const room = 'room' + device.replace('w', '');\n    const waited = Math.floor((now - f.confirmedAt) / 1000);\n    rows += `\n      <div class=\"card\">\n        <h2>FALL in ${room} (${device})</h2>\n        <p>Impact ${f.peak} g - waiting for ${Math.floor(waited / 60)} min ${waited % 60} s</p>\n        <form method=\"POST\" action=\"/api/ack\">\n          <input type=\"hidden\" name=\"device\" value=\"${device}\">\n          <button type=\"submit\">I'm on my way</button>\n        </form>\n      </div>`;\n}\nif (rows === '') rows = '<p class=\"ok\">No active falls. Everyone is fine.</p>';\n\nmsg.payload = `<!DOCTYPE html>\n<html><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta http-equiv=\"refresh\" content=\"5\">\n<title>FallGuard - carer</title>\n<style>\n  body { font-family: sans-serif; margin: 20px; background: #f4f4f4; }\n  .card { background: #fff; border-left: 6px solid #c00; padding: 12px 16px; margin-bottom: 12px; border-radius: 6px; }\n  h2 { margin: 0 0 6px; color: #c00; }\n  button { font-size: 18px; padding: 10px 18px; background: #2a7; color: #fff; border: none; border-radius: 6px; }\n  .ok { color: #2a7; font-size: 18px; }\n</style></head>\n<body><h1>FallGuard - active alerts</h1>${rows}</body></html>`;\nmsg.headers = { 'Content-Type': 'text/html; charset=utf-8' };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 240,
+        "wires": [
+            [
+                "3f185c4c1be13bf8"
+            ]
+        ]
+    },
+    {
+        "id": "3f185c4c1be13bf8",
+        "type": "http response",
+        "z": "4b42f45161f7bbdd",
+        "name": "Reply",
+        "statusCode": "",
+        "headers": {},
+        "x": 930,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "9edd976b51fe75fe",
+        "type": "http in",
+        "z": "4b42f45161f7bbdd",
+        "name": "Acknowledge API",
+        "url": "/api/ack",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 120,
+        "y": 340,
+        "wires": [
+            [
+                "b44e4478a1ea292a"
+            ]
+        ]
+    },
+    {
+        "id": "b44e4478a1ea292a",
+        "type": "function",
+        "z": "4b42f45161f7bbdd",
+        "name": "Acknowledge (rule 3)",
+        "func": "// Rule 3: a carer acknowledges a confirmed fall (POST /api/ack)\nconst device = String((msg.payload && msg.payload.device) || '');\nconst falls = flow.get('falls') || {};\nconst f = falls[device];\nconst now = Date.now();\nlet alarmMsg = null, telegramMsg = null, logMsg = null;\nlet text;\n\nif (f && f.state === 'confirmed') {\n    const room = 'room' + device.replace('w', '');\n    const responseS = Math.round((now - f.confirmedAt) / 1000);\n\n    // 1. Switch the alarm off\n    alarmMsg = {\n        topic: `carehome/${room}/alarm/a${room.replace('room', '')}/cmd`,\n        payload: { cmd: 'alarm_off' }\n    };\n    // 2. Tell the team on Telegram\n    telegramMsg = {\n        url: `https://api.telegram.org/bot${env.get('TELEGRAM_TOKEN')}/sendMessage`,\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        payload: {\n            chat_id: env.get('TELEGRAM_CHAT_ID'),\n            text: `${room}: a carer is on the way (${device}). Alarm off. Response time ${responseS} s.`\n        }\n    };\n    // 3. Log it as handled, with the response time\n    logMsg = {\n        measurement: 'alerts',\n        payload: [{ status: 'handled', peak_g: f.peak || 0, response_s: responseS },\n        { rule: 'fall', room: room, device: device }]\n    };\n\n    falls[device] = { state: 'normal' };\n    flow.set('falls', falls);\n    node.status({ fill: 'blue', shape: 'dot', text: `${device}: handled in ${responseS} s` });\n    text = `Thank you! The alarm in ${room} is off. Response time: ${responseS} s.`;\n    msg.statusCode = 200;\n} else {\n    text = `No confirmed fall for \"${device}\" (maybe already handled).`;\n    msg.statusCode = 404;\n}\n\n// 4. Answer the carer's browser\nmsg.payload = `<!DOCTYPE html><html><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>FallGuard - carer</title>\n<style>body{font-family:sans-serif;margin:20px;background:#f4f4f4} p{font-size:18px}</style></head>\n<body><h1>FallGuard</h1><p>${text}</p><p><a href=\"/ack\">Back to active alerts</a></p></body></html>`;\nmsg.headers = { 'Content-Type': 'text/html; charset=utf-8' };\nreturn [alarmMsg, telegramMsg, logMsg, msg];",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 340,
+        "wires": [
+            [
+                "148dcad2bfa1d4af"
+            ],
+            [
+                "a792a155bc14daec"
+            ],
+            [
+                "14b6104434a8b10a"
+            ],
+            [
+                "3f185c4c1be13bf8"
+            ]
         ]
     }
 ]
