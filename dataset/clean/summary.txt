@@ -1,0 +1,60 @@
+== wearable.csv ==
+rows: 280075  (duplicates removed: 0)
+from 2026-12-12T14:30:05Z to 2026-12-13T20:34:03Z (UTC)
+  room: {'room2': 56015, 'room3': 56015, 'room4': 56015, 'room5': 56015, 'room6': 56015}
+  device: {'w2': 56015, 'w3': 56015, 'w4': 56015, 'w5': 56015, 'w6': 56015}
+  ax: min -0.15, max 4.49, missing 0
+  ay: min -0.49, max 0.5, missing 0
+  az: min -0.5, max 1.15, missing 0
+  battery: min 23.0, max 99.0, missing 0
+  label: {'normal': 257232, 'long_lie': 21126, 'false_alarm': 1338, 'fall': 379}
+
+== environment.csv ==
+rows: 27921  (duplicates removed: 0)
+from 2026-12-12T14:30:08Z to 2026-12-13T20:33:59Z (UTC)
+  room: {'room2': 5602, 'room3': 5602, 'room4': 5588, 'room5': 5568, 'room6': 5561}
+  device: {'e2': 5602, 'e3': 5602, 'e4': 5588, 'e5': 5568, 'e6': 5561}
+  temperature: min -3.9, max 51.3, missing 0
+  humidity: min 25.0, max 80.0, missing 0
+  label: {'normal': 27187, 'stuck': 718, 'spike': 16}
+
+== motion.csv ==
+rows: 15214  (duplicates removed: 0)
+from 2026-12-12T14:29:38Z to 2026-12-13T20:34:19Z (UTC)
+  room: {'room1': 2569, 'room3': 2561, 'room4': 2545, 'room5': 2527, 'room6': 2517, 'room2': 2495}
+  device: {'m1': 2569, 'm3': 2561, 'm4': 2545, 'm5': 2527, 'm6': 2517, 'm2': 2495}
+
+== alarm_states.csv ==
+rows: 121  (duplicates removed: 0)
+from 2026-12-12T14:32:27Z to 2026-12-13T20:27:04Z (UTC)
+  room: {'room2': 121}
+  device: {'a2': 121}
+  alarm: {'off': 61, 'on': 60}
+  type: {'alarm': 121}
+
+== falls.csv ==
+rows: 382  (duplicates removed: 0)
+from 2026-12-12T14:30:38Z to 2026-12-13T20:32:57Z (UTC)
+  room: {'room6': 86, 'room2': 80, 'room4': 79, 'room5': 73, 'room3': 64}
+  device: {'w6': 86, 'w2': 80, 'w4': 79, 'w5': 73, 'w3': 64}
+  event: {'impact': 382}
+  peak_g: min 2.81, max 4.49, missing 0
+  type: {'wearable': 382}
+
+== alerts.csv ==
+rows: 1019  (duplicates removed: 0)
+from 2026-12-12T14:30:38Z to 2026-12-13T20:34:13Z (UTC)
+  room: {'room6': 234, 'room2': 220, 'room4': 207, 'room5': 187, 'room3': 171}
+  device: {'w6': 230, 'w2': 218, 'w4': 205, 'w5': 187, 'w3': 163, 'e3': 8, 'e6': 4, 'e4': 2, 'e2': 2}
+  lie_s: min 0.0, max 715.0, missing 540
+  peak_g: min 2.81, max 4.49, missing 16
+  rule: {'fall': 1003, 'comfort': 16}
+  temperature: min 15.4, max 28.8, missing 1003
+
+== commands.csv ==
+rows: 484  (duplicates removed: 0)
+from 2026-12-12T14:31:55Z to 2026-12-13T20:34:13Z (UTC)
+  room: {'room2': 121, 'room6': 116, 'room4': 94, 'room5': 83, 'room3': 70}
+  device: {'a2': 121, 'a6': 116, 'a4': 94, 'a5': 83, 'a3': 70}
+  cmd: {'alarm_on': 242, 'alarm_off': 242}
+  type: {'alarm': 484}
