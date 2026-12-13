@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  # Part C (Miti): load the FallGuard dashboards from this folder at start-up
+  - name: fallguard
+    folder: FallGuard
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards

@@ -1,0 +1,370 @@
+{
+  "title": "FallGuard - Business",
+  "uid": "fallguard-business",
+  "tags": [
+    "fallguard"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Falls detected",
+      "description": "Every impact that started a fall check.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE \"rule\"='fall' AND \"status\"='suspected' AND $timeFilter",
+          "rawQuery": true,
+          "resultFormat": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "False-alarm rate",
+      "description": "False alarms / falls detected. The person got up within 30 s.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE \"rule\"='fall' AND \"status\"='suspected' AND $timeFilter",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "hide": true
+        },
+        {
+          "refId": "B",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE \"rule\"='fall' AND \"status\"='false_alarm' AND $timeFilter",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "hide": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "math",
+          "expression": "$B / $A * 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "noValue": "0 %",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Average carer response time",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT mean(\"response_s\") FROM \"alerts\" WHERE \"status\"='handled' AND $timeFilter",
+          "rawQuery": true,
+          "resultFormat": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "no ack yet",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Inactivity alerts",
+      "description": "Rule 4: no movement for 2 h during the day.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE \"rule\"='inactivity' AND \"status\"='alert' AND $timeFilter",
+          "rawQuery": true,
+          "resultFormat": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 5,
+      "type": "barchart",
+      "title": "Falls per day",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE \"rule\"='fall' AND \"status\"='suspected' AND $timeFilter GROUP BY time(1d) fill(0)",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "alias": "detected"
+        },
+        {
+          "refId": "B",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE \"rule\"='fall' AND \"status\"='confirmed' AND $timeFilter GROUP BY time(1d) fill(0)",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "alias": "confirmed (long lie)"
+        },
+        {
+          "refId": "C",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE \"rule\"='fall' AND \"status\"='false_alarm' AND $timeFilter GROUP BY time(1d) fill(0)",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "alias": "false alarm"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "xTickLabelRotation": 0,
+        "showValue": "auto"
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Time",
+            "mode": "outer"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Carer response time per fall (s)",
+      "description": "One point per acknowledged fall.",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT \"response_s\" FROM \"alerts\" WHERE \"status\"='handled' AND $timeFilter",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "alias": "response time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 8
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "type": "bargauge",
+      "title": "Confirmed falls by room",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE \"rule\"='fall' AND \"status\"='confirmed' AND $timeFilter GROUP BY \"room\"",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "alias": "$tag_room"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient"
+      }
+    },
+    {
+      "id": 8,
+      "type": "bargauge",
+      "title": "Alert log entries by rule",
+      "description": "Number of entries each rule wrote to the alert log (a fall writes several: suspected, confirmed, recovered...).",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT count(\"status\") FROM \"alerts\" WHERE $timeFilter GROUP BY \"rule\"",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "alias": "$tag_rule"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient"
+      }
+    }
+  ]
+}
