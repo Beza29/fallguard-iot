@@ -5,7 +5,7 @@ Lyna Bouchareb
 This folder has the code of the 2 real boards of FallGuard. They talk to the rest of the system only with MQTT, using the topics of our shared contract.
 
 - `esp32/fallguard_esp32/` : the ESP32 in room1. It reads the DHT11 (temperature and humidity) and it is also the alarm of the room (for now the blue led of the board).
-- `nano/` : the Arduino Nano 33 IoT worn by the person (wearable w1). It reads the accelerometer and sends an impact event above 2.5 g. (in progress)
+- `nano/fallguard_nano/` : the Arduino Nano 33 IoT worn by the person (wearable w1). It reads the accelerometer, sends an impact event above 2.5 g, and blinks its led when help is coming.
 
 Wifi password and broker address are in `secrets.h`, which is in `.gitignore` so it is never pushed. To use the code, copy `secrets.example.h` to `secrets.h` and put your own values.
 
@@ -25,7 +25,7 @@ Topics used:
 
 The time `ts` is in UTC, the ESP32 gets it from pool.ntp.org.
 
-### Tests (13/12/2026)
+### Tests
 
 I tested with the public broker test.mosquitto.org and MQTT Explorer:
 - the temperature and humidity arrive every 10 s
@@ -36,6 +36,36 @@ I tested with the public broker test.mosquitto.org and MQTT Explorer:
 
 - an MQTT connection can only have one Last Will, so only `alarm/a1/status` goes `offline` when the board is unplugged, not `env/e1/status`
 - PubSubClient can only publish in QoS 0 (it can receive in QoS 1), so `alarm/a1/state` is QoS 0 and not QoS 1 like in the contract
+
+## Nano 33 IoT (wearable w1)
+
+No wiring needed, the accelerometer (LSM6DS3) is on the board. The led used is the orange led of the board (LED_BUILTIN).
+
+To flash it: Arduino IDE, board "Arduino NANO 33 IoT" (package Arduino SAMD Boards), libraries WiFiNINA, ArduinoMqttClient and Arduino_LSM6DS3.
+
+Topics used:
+- publishes `carehome/room1/wearable/w1/telemetry` every second, for example `{"ts":"2026-12-13T23:37:06Z","ax":-0.00,"ay":0.08,"az":1.01,"battery":100}`
+- publishes `carehome/room1/wearable/w1/event` (QoS 1) when the total acceleration goes above 2.5 g, for example `{"ts":"...","event":"impact","peak_g":3.66}`. Max one event every 2 s, so one fall does not send many events.
+- subscribes to `carehome/room1/wearable/w1/cmd` (QoS 1). When Node-RED sends `{"cmd":"help_coming"}` (after a carer confirms the alert) the led blinks 10 times, so the person knows someone is coming. This command was added to the contract so the Nano also receives a command, like asked in the project.
+- publishes `online` (retained) on `carehome/room1/wearable/w1/status` when it connects
+- Last Will: `offline` (retained) on `carehome/room1/wearable/w1/status`, keep alive 15 s
+
+The Nano gets the UTC time from its wifi module (`WiFi.getTime()`).
+
+### Tests
+
+With test.mosquitto.org and MQTT Explorer:
+- the telemetry arrives every second, `az` is about 1 g when the Nano is flat
+- a strong shake gives an impact event (3.66 g seen in the serial monitor)
+- `help_coming` makes the led blink
+- unplugged: `offline` after a few seconds, plugged back: `online`
+
+To do at the final test: check the impact event arrives in Node-RED (my usb cable was disconnecting when I shook the board).
+
+### Limits
+
+- `battery` is always 100 because the Nano is powered by usb, there is no battery to measure
+- while the led blinks (4 s) the Nano does not read the accelerometer
 
 ## AI use
 
