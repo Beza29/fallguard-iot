@@ -74,7 +74,8 @@
                 "847660653d573bf4",
                 "0442124022dd46af",
                 "bc33f5e4e89363b0",
-                "7c9b0170be7e6f1e"
+                "7c9b0170be7e6f1e",
+                "33e8ba4b5d03b038"
             ]
         ]
     },
@@ -270,7 +271,7 @@
         "type": "function",
         "z": "4b42f45161f7bbdd",
         "name": "Acknowledge (rule 3)",
-        "func": "/*\n * NODE: Acknowledge (rule 3)\n * PURPOSE: a carer confirms \"I'm on my way\" for a confirmed fall.\n *          -> alarm off, Telegram message, log \"handled\" with the response time.\n *\n * INPUT : POST /api/ack  with body device=<id>  (form from the carer page, or JSON {\"device\":\"w2\"})\n * DATA  : reads and updates the fall states of \"Fall detection\" (flow context \"falls\")\n * OUTPUTS:\n *   1 -> Alarm command  : alarm_off for the alarm unit of that room\n *   2 -> Send Telegram  : \"a carer is on the way\"\n *   3 -> Store readings : measurement \"alerts\", status \"handled\", response_s (seconds) -> business dashboard\n *   4 -> Reply          : thank-you page for the carer's browser (must be the original msg)\n */\n\n// Which wearable is being acknowledged (e.g. \"w2\")\nconst device = String((msg.payload && msg.payload.device) || '');\nconst falls = flow.get('falls') || {};\nconst f = falls[device];\nconst now = Date.now();\nlet alarmMsg = null, telegramMsg = null, logMsg = null;\nlet text;\n\nif (f && f.state === 'confirmed') {\n    const room = 'room' + device.replace('w', '');                     // w2 -> room2\n    const responseS = Math.round((now - f.confirmedAt) / 1000);        // carer response time in seconds\n\n    // 1. Switch the alarm off\n    alarmMsg = {\n        topic: `carehome/${room}/alarm/a${room.replace('room', '')}/cmd`,\n        payload: { cmd: 'alarm_off' }\n    };\n    // 2. Tell the team on Telegram\n    telegramMsg = {\n        url: `https://api.telegram.org/bot${env.get('TELEGRAM_TOKEN')}/sendMessage`,\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        payload: {\n            chat_id: env.get('TELEGRAM_CHAT_ID'),\n            text: `${room}: a carer is on the way (${device}). Alarm off. Response time ${responseS} s.`\n        }\n    };\n    // 3. Log it as handled, with the response time\n    logMsg = {\n        measurement: 'alerts',\n        payload: [{ status: 'handled', peak_g: f.peak || 0, response_s: responseS },\n        { rule: 'fall', room: room, device: device }]\n    };\n\n    // The fall is closed: back to normal\n    falls[device] = { state: 'normal' };\n    flow.set('falls', falls);\n    node.status({ fill: 'blue', shape: 'dot', text: `${device}: handled in ${responseS} s` });\n    text = `Thank you! The alarm in ${room} is off. Response time: ${responseS} s.`;\n    msg.statusCode = 200;\n} else {\n    // Nothing to acknowledge (already handled, or the person got up by themselves)\n    text = `No confirmed fall for \"${device}\" (maybe already handled).`;\n    msg.statusCode = 404;\n}\n\n// 4. Answer the carer's browser (we reuse the original msg: the http response node needs it)\nmsg.payload = `<!DOCTYPE html><html><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>FallGuard - carer</title>\n<style>body{font-family:sans-serif;margin:20px;background:#f4f4f4} p{font-size:18px}</style></head>\n<body><h1>FallGuard</h1><p>${text}</p><p><a href=\"/ack\">Back to active alerts</a></p></body></html>`;\nmsg.headers = { 'Content-Type': 'text/html; charset=utf-8' };\nreturn [alarmMsg, telegramMsg, logMsg, msg];",
+        "func": "/*\n * NODE: Acknowledge (rule 3)\n * PURPOSE: a carer confirms \"I'm on my way\" for a confirmed fall.\n *          -> alarm off, Telegram message, log \"handled\" with the response time.\n *\n * INPUT : POST /api/ack  with body device=<id>  (form from the carer page, or JSON {\"device\":\"w2\"})\n * DATA  : reads and updates the fall states of \"Fall detection\" (flow context \"falls\")\n * OUTPUTS:\n *   1 -> Alarm command  : alarm_off for the alarm unit of that room\n *                         + help_coming for the resident's wearable (Lyna's Nano w1 blinks its LED)   \n *   2 -> Send Telegram  : \"a carer is on the way\"\n *   3 -> Store readings : measurement \"alerts\", status \"handled\", response_s (seconds) -> business dashboard\n *   4 -> Reply          : thank-you page for the carer's browser (must be the original msg)\n */\n\n// Which wearable is being acknowledged (e.g. \"w2\")\nconst device = String((msg.payload && msg.payload.device) || '');\nconst falls = flow.get('falls') || {};\nconst f = falls[device];\nconst now = Date.now();\nlet alarmMsg = null, helpMsg = null, telegramMsg = null, logMsg = null; \nlet text;\n\nif (f && f.state === 'confirmed') {\n    const room = 'room' + device.replace('w', '');                     // w2 -> room2\n    const responseS = Math.round((now - f.confirmedAt) / 1000);        // carer response time in seconds\n\n    // 1. Switch the alarm off\n    alarmMsg = {\n        topic: `carehome/${room}/alarm/a${room.replace('room', '')}/cmd`,\n        payload: { cmd: 'alarm_off' }\n    };\n\n    // 1b. Tell the resident's wearable that help is coming\n    //     (only Lyna's real Nano w1 listens; simulated wearables just ignore it)\n    helpMsg = {\n        topic: `carehome/${room}/wearable/${device}/cmd`,\n        payload: { cmd: 'help_coming' }\n    };\n    // 2. Tell the team on Telegram\n    telegramMsg = {\n        url: `https://api.telegram.org/bot${env.get('TELEGRAM_TOKEN')}/sendMessage`,\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        payload: {\n            chat_id: env.get('TELEGRAM_CHAT_ID'),\n            text: `${room}: a carer is on the way (${device}). Alarm off. Response time ${responseS} s.`\n        }\n    };\n    // 3. Log it as handled, with the response time\n    logMsg = {\n        measurement: 'alerts',\n        payload: [{ status: 'handled', peak_g: f.peak || 0, response_s: responseS },\n        { rule: 'fall', room: room, device: device }]\n    };\n\n    // The fall is closed: back to normal\n    falls[device] = { state: 'normal' };\n    flow.set('falls', falls);\n    node.status({ fill: 'blue', shape: 'dot', text: `${device}: handled in ${responseS} s` });\n    text = `Thank you! The alarm in ${room} is off. Response time: ${responseS} s.`;\n    msg.statusCode = 200;\n} else {\n    // Nothing to acknowledge (already handled, or the person got up by themselves)\n    text = `No confirmed fall for \"${device}\" (maybe already handled).`;\n    msg.statusCode = 404;\n}\n\n// 4. Answer the carer's browser (we reuse the original msg: the http response node needs it)\nmsg.payload = `<!DOCTYPE html><html><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>FallGuard - carer</title>\n<style>body{font-family:sans-serif;margin:20px;background:#f4f4f4} p{font-size:18px}</style></head>\n<body><h1>FallGuard</h1><p>${text}</p><p><a href=\"/ack\">Back to active alerts</a></p></body></html>`;\nmsg.headers = { 'Content-Type': 'text/html; charset=utf-8' };\n// Output 1 sends 2 messages: alarm_off to the alarm unit, help_coming to the wearable\nreturn [[alarmMsg, helpMsg], telegramMsg, logMsg, msg];",
         "outputs": 4,
         "timeout": 0,
         "noerr": 0,
@@ -390,7 +391,59 @@
         "topic": "carehome/room1/env/e1/status",
         "payload": "online",
         "payloadType": "str",
-        "x": 290,
+        "x": 330,
+        "y": 540,
+        "wires": [
+            [
+                "bc33f5e4e89363b0"
+            ]
+        ]
+    },
+    {
+        "id": "33e8ba4b5d03b038",
+        "type": "function",
+        "z": "4b42f45161f7bbdd",
+        "name": "Rule 4 - Inactivity",
+        "func": "/*\n * NODE: Rule 4 - Inactivity\n * PURPOSE: no movement in a room for too long during the day -> Telegram + log.\n *\n * INPUT : every MQTT message (carehome/#); only motion state messages are used:\n *         carehome/<room>/motion/<id>/state   {\"ts\": \"...\", \"motion\": true|false}\n *         (motion sensors send on change or every 30 s, so this node runs regularly)\n * DATA  : node context \"rooms\" = { room3: { lastMotion: <ms>, alerted: true|false } }\n * OUTPUTS:\n *   1 -> Send Telegram  : \"no movement in roomX\" / \"movement again\"\n *   2 -> Store readings : measurement \"alerts\", rule \"inactivity\", status \"alert\" or \"resolved\", minutes\n */\n\nconst INACTIVE_MS = 2 * 60 * 60 * 1000;   // 2 hours without movement\nconst DAY_START = 8;                      // only watch between 08:00 ...\nconst DAY_END = 21;                       // ... and 21:00 (local time, TZ=Europe/Paris)\n\n// Keep only motion \"state\" messages: carehome/room3/motion/m3/state\nconst parts = String(msg.topic || '').split('/');\nif (parts.length !== 5 || parts[2] !== 'motion' || parts[4] !== 'state') return null;\nconst room = parts[1];\nconst device = parts[3];\n\nlet p = msg.payload;\nif (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { return null; } }\nif (!p || typeof p.motion !== 'boolean') return null;\n\nconst now = Date.now();\nconst hour = new Date().getHours();\nconst daytime = hour >= DAY_START && hour < DAY_END;\n\nconst rooms = context.get('rooms') || {};\nconst r = rooms[room] || { lastMotion: now, alerted: false };\nlet telegramMsg = null, logMsg = null;\n\n// Helper: build a Telegram message (token and chat id come from .env)\nfunction telegram(text) {\n    return {\n        url: `https://api.telegram.org/bot${env.get('TELEGRAM_TOKEN')}/sendMessage`,\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        payload: { chat_id: env.get('TELEGRAM_CHAT_ID'), text: text }\n    };\n}\n\nif (p.motion) {\n    // Movement: if we had sent an alert, say it is over\n    if (r.alerted) {\n        const minutes = Math.round((now - r.lastMotion) / 60000);\n        telegramMsg = telegram(`${room}: movement again after ${minutes} min. All good.`);\n        logMsg = {\n            measurement: 'alerts',\n            payload: [{ status: 'resolved', minutes: minutes },\n            { rule: 'inactivity', room: room, device: device }]\n        };\n        node.status({ fill: 'green', shape: 'dot', text: `${room}: movement again` });\n    }\n    r.lastMotion = now;\n    r.alerted = false;\n} else if (!daytime) {\n    // Night: residents sleep, so we do not count. The clock starts again at 08:00.\n    if (!r.alerted) r.lastMotion = now;\n} else {\n    // Daytime, no movement: alert once when the limit is reached\n    const idle = now - r.lastMotion;\n    if (!r.alerted && idle >= INACTIVE_MS) {\n        const minutes = Math.round(idle / 60000);\n        r.alerted = true;\n        telegramMsg = telegram(`${room}: no movement for ${minutes} min. Please check on the resident.`);\n        logMsg = {\n            measurement: 'alerts',\n            payload: [{ status: 'alert', minutes: minutes },\n            { rule: 'inactivity', room: room, device: device }]\n        };\n        node.status({ fill: 'red', shape: 'dot', text: `${room}: no movement ${minutes} min` });\n    }\n}\n\nrooms[room] = r;\ncontext.set('rooms', rooms);\nreturn [telegramMsg, logMsg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 590,
+        "y": 560,
+        "wires": [
+            [
+                "a792a155bc14daec"
+            ],
+            [
+                "14b6104434a8b10a"
+            ]
+        ]
+    },
+    {
+        "id": "0f6ebb9e6ebc8ee1",
+        "type": "inject",
+        "z": "4b42f45161f7bbdd",
+        "name": "Test: a1 offline",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "carehome/room1/alarm/a1/status",
+        "payload": "offline",
+        "payloadType": "str",
+        "x": 110,
         "y": 520,
         "wires": [
             [
