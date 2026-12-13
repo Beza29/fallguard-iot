@@ -391,8 +391,8 @@
         "topic": "carehome/room1/env/e1/status",
         "payload": "online",
         "payloadType": "str",
-        "x": 290,
-        "y": 520,
+        "x": 330,
+        "y": 540,
         "wires": [
             [
                 "bc33f5e4e89363b0"
@@ -419,6 +419,35 @@
             ],
             [
                 "14b6104434a8b10a"
+            ]
+        ]
+    },
+    {
+        "id": "0f6ebb9e6ebc8ee1",
+        "type": "inject",
+        "z": "4b42f45161f7bbdd",
+        "name": "Test: a1 offline",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "carehome/room1/alarm/a1/status",
+        "payload": "offline",
+        "payloadType": "str",
+        "x": 110,
+        "y": 520,
+        "wires": [
+            [
+                "bc33f5e4e89363b0"
             ]
         ]
     }
