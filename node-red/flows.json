@@ -74,7 +74,8 @@
                 "847660653d573bf4",
                 "0442124022dd46af",
                 "bc33f5e4e89363b0",
-                "7c9b0170be7e6f1e"
+                "7c9b0170be7e6f1e",
+                "33e8ba4b5d03b038"
             ]
         ]
     },
@@ -395,6 +396,29 @@
         "wires": [
             [
                 "bc33f5e4e89363b0"
+            ]
+        ]
+    },
+    {
+        "id": "33e8ba4b5d03b038",
+        "type": "function",
+        "z": "4b42f45161f7bbdd",
+        "name": "Rule 4 - Inactivity",
+        "func": "/*\n * NODE: Rule 4 - Inactivity\n * PURPOSE: no movement in a room for too long during the day -> Telegram + log.\n *\n * INPUT : every MQTT message (carehome/#); only motion state messages are used:\n *         carehome/<room>/motion/<id>/state   {\"ts\": \"...\", \"motion\": true|false}\n *         (motion sensors send on change or every 30 s, so this node runs regularly)\n * DATA  : node context \"rooms\" = { room3: { lastMotion: <ms>, alerted: true|false } }\n * OUTPUTS:\n *   1 -> Send Telegram  : \"no movement in roomX\" / \"movement again\"\n *   2 -> Store readings : measurement \"alerts\", rule \"inactivity\", status \"alert\" or \"resolved\", minutes\n */\n\nconst INACTIVE_MS = 2 * 60 * 60 * 1000;   // 2 hours without movement\nconst DAY_START = 8;                      // only watch between 08:00 ...\nconst DAY_END = 21;                       // ... and 21:00 (local time, TZ=Europe/Paris)\n\n// Keep only motion \"state\" messages: carehome/room3/motion/m3/state\nconst parts = String(msg.topic || '').split('/');\nif (parts.length !== 5 || parts[2] !== 'motion' || parts[4] !== 'state') return null;\nconst room = parts[1];\nconst device = parts[3];\n\nlet p = msg.payload;\nif (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { return null; } }\nif (!p || typeof p.motion !== 'boolean') return null;\n\nconst now = Date.now();\nconst hour = new Date().getHours();\nconst daytime = hour >= DAY_START && hour < DAY_END;\n\nconst rooms = context.get('rooms') || {};\nconst r = rooms[room] || { lastMotion: now, alerted: false };\nlet telegramMsg = null, logMsg = null;\n\n// Helper: build a Telegram message (token and chat id come from .env)\nfunction telegram(text) {\n    return {\n        url: `https://api.telegram.org/bot${env.get('TELEGRAM_TOKEN')}/sendMessage`,\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        payload: { chat_id: env.get('TELEGRAM_CHAT_ID'), text: text }\n    };\n}\n\nif (p.motion) {\n    // Movement: if we had sent an alert, say it is over\n    if (r.alerted) {\n        const minutes = Math.round((now - r.lastMotion) / 60000);\n        telegramMsg = telegram(`${room}: movement again after ${minutes} min. All good.`);\n        logMsg = {\n            measurement: 'alerts',\n            payload: [{ status: 'resolved', minutes: minutes },\n            { rule: 'inactivity', room: room, device: device }]\n        };\n        node.status({ fill: 'green', shape: 'dot', text: `${room}: movement again` });\n    }\n    r.lastMotion = now;\n    r.alerted = false;\n} else if (!daytime) {\n    // Night: residents sleep, so we do not count. The clock starts again at 08:00.\n    if (!r.alerted) r.lastMotion = now;\n} else {\n    // Daytime, no movement: alert once when the limit is reached\n    const idle = now - r.lastMotion;\n    if (!r.alerted && idle >= INACTIVE_MS) {\n        const minutes = Math.round(idle / 60000);\n        r.alerted = true;\n        telegramMsg = telegram(`${room}: no movement for ${minutes} min. Please check on the resident.`);\n        logMsg = {\n            measurement: 'alerts',\n            payload: [{ status: 'alert', minutes: minutes },\n            { rule: 'inactivity', room: room, device: device }]\n        };\n        node.status({ fill: 'red', shape: 'dot', text: `${room}: no movement ${minutes} min` });\n    }\n}\n\nrooms[room] = r;\ncontext.set('rooms', rooms);\nreturn [telegramMsg, logMsg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 590,
+        "y": 560,
+        "wires": [
+            [
+                "a792a155bc14daec"
+            ],
+            [
+                "14b6104434a8b10a"
             ]
         ]
     }
