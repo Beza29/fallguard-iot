@@ -2,7 +2,7 @@
 
 IoT fall detection for care homes. A wearable sensor detects falls, confirms them when no movement follows, and alerts carers within seconds.
 
-Group: Bezawit Asrat, Muhsina Tabassum Miti, Lyna Bouchareb
+Group: Lyna Bouchareb, Bezawit Asrat, Muhsina Tabassum Miti
 Course: Realization and Development of IoT Applications (Path A: Mosquitto, Node-RED, InfluxDB, Grafana)
 
 ## The problem
@@ -100,7 +100,17 @@ For the real boards, see [firmware/README.md](firmware/README.md).
 | wearable `w1` (room1) | Arduino Nano 33 IoT, accelerometer on the board | acceleration every second, `impact` event above 2.5 g | `help_coming`, the led blinks |
 | room sensor `e1` + alarm `a1` (room1) | ESP32 + DHT11 | temperature and humidity every 10 s, alarm state | `alarm_on` / `alarm_off`, the led turns on/off |
 
-Both boards publish `online` (retained) when they connect, and have a Last Will `offline`. They were tested on hardware with MQTT Explorer (data, commands and Last Will).
+Both boards publish `online` (retained) when they connect, and have a Last Will `offline`.
+
+What this part included:
+- the firmware of both boards, following the shared contract (topics, JSON format, UTC time, QoS, retained messages, Last Will)
+- the hardware: wiring of the DHT11 on the ESP32 and choice of the pins
+- the network setup: connecting the boards to the hotspot and finding the broker on the Raspberry Pi
+- the secrets: wifi and broker settings in `secrets.h` (ignored by git), with a `secrets.example.h` for each board
+- the hardware tests with MQTT Explorer on both boards: data, commands and Last Will
+- the contract: adding the `help_coming` command, because the project asks that each real device also receives a command and in our first plan the Nano did not receive any, and finding that one ESP32 can only have one Last Will (so only `alarm/a1/status` goes `offline`), which was shared with Muhsina for rule 6
+- the documentation of the devices in [firmware/README.md](firmware/README.md) (wiring, libraries, how to flash, topics, tests, limits)
+
 Wiring, libraries, how to flash, tests and limits: see [firmware/README.md](firmware/README.md).
 
 ### Simulated devices (Bezawit)
@@ -125,8 +135,12 @@ TODO
 
 - Bezawit: infrastructure (docker compose, Mosquitto, Raspberry Pi), simulator, dataset
 - Muhsina: Node-RED rules, InfluxDB, Telegram, carer page, Grafana dashboards
-- Lyna: firmware of the real devices (ESP32 and Nano 33 IoT), see [firmware/README.md](firmware/README.md), and this README
+- Lyna: real devices (ESP32 and Nano 33 IoT): firmware, wiring, network setup, hardware tests and contract changes, see [firmware/README.md](firmware/README.md); structure of this README (problem, architecture diagram, data flow, topics)
 
 ## AI use
 
-TODO: each member says where AI was used.
+## AI use
+
+- Lyna: I wrote several parts of the firmware with the help of Claude (AI assistant), mostly as templates that I then adapted to our contract and to my boards. I used it to debug the hardest problems, when I could not find the solution in our courses or in the documentation, which I used first. All the AI-assisted code was read and understood before being pushed, and the wiring, the pin choice, the network setup and the hardware tests were done by me. For me the AI was mostly a way to save time.
+- Bezawit: TODO
+- Muhsina: TODO
