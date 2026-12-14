@@ -40,6 +40,8 @@ flowchart LR
   nr -->|"help_coming"| mq
   nr --> tg
   carer -->|"HTTP POST /api/ack"| nr
+  mq -->|"alarm_on, alarm_off"| esp
+  mq -->|"help_coming"| nano
 ```
 
 ## Data flow
