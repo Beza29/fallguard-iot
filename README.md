@@ -111,8 +111,6 @@ What this part included:
 - the contract: adding the `help_coming` command, because the project asks that each real device also receives a command and in our first plan the Nano did not receive any, and finding that one ESP32 can only have one Last Will (so only `alarm/a1/status` goes `offline`), which was shared with Muhsina for rule 6
 - the documentation of the devices in [firmware/README.md](firmware/README.md) (wiring, libraries, how to flash, topics, tests, limits)
 
-Wiring, libraries, how to flash, tests and limits: see [firmware/README.md](firmware/README.md).
-
 ### Simulated devices (Bezawit)
 
 TODO
@@ -136,8 +134,6 @@ TODO
 - Bezawit: infrastructure (docker compose, Mosquitto, Raspberry Pi), simulator, dataset
 - Muhsina: Node-RED rules, InfluxDB, Telegram, carer page, Grafana dashboards
 - Lyna: real devices (ESP32 and Nano 33 IoT): firmware, wiring, network setup, hardware tests and contract changes, see [firmware/README.md](firmware/README.md); structure of this README (problem, architecture diagram, data flow, topics)
-
-## AI use
 
 ## AI use
 
