@@ -187,8 +187,10 @@ def on_message(client, userdata, msg):
 
 def on_connect(client, userdata, flags, reason_code, properties):
     client.subscribe(f"carehome/room{ALARM_ROOM}/alarm/a{ALARM_ROOM}/cmd", qos=1)
-    # we are online: replaces the "offline" Last Will message (retained)
-    publish(STATUS_TOPIC, {"ts": now_utc(), "status": "online"}, qos=1, retain=True)
+    # we are online: replaces the "offline" Last Will message (retained).
+    # Plain text "online"/"offline", like every device status in the team contract.
+    client.publish(STATUS_TOPIC, "online", qos=1, retain=True)
+    print(STATUS_TOPIC, "online")
     print("Listening for alarm commands")
 
 
@@ -196,7 +198,7 @@ client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="fallguard-simu
 client.on_connect = on_connect
 client.on_message = on_message
 # Last Will: if the simulator disappears without saying goodbye, the broker publishes this
-client.will_set(STATUS_TOPIC, json.dumps({"status": "offline"}), qos=1, retain=True)
+client.will_set(STATUS_TOPIC, "offline", qos=1, retain=True)
 
 while True:  # wait for the broker (useful when Docker starts everything at once)
     try:
