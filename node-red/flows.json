@@ -450,5 +450,34 @@
                 "bc33f5e4e89363b0"
             ]
         ]
+    },
+    {
+        "id": "cbf63ac659c815b9",
+        "type": "inject",
+        "z": "4b42f45161f7bbdd",
+        "name": "Test: simulator offline (JSON)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "carehome/system/simulator/sim1/status",
+        "payload": "{\"status\":\"offline\"}",
+        "payloadType": "json",
+        "x": 180,
+        "y": 600,
+        "wires": [
+            [
+                "bc33f5e4e89363b0"
+            ]
+        ]
     }
 ]
