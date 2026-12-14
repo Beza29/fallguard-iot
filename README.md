@@ -131,9 +131,9 @@ TODO
 
 ## Who did what
 
+- Lyna: real devices (ESP32 and Nano 33 IoT): firmware, wiring, network setup, hardware tests and contract changes, see [firmware/README.md](firmware/README.md); structure of this README (problem, architecture diagram, data flow, topics)
 - Bezawit: infrastructure (docker compose, Mosquitto, Raspberry Pi), simulator, dataset
 - Muhsina: Node-RED rules, InfluxDB, Telegram, carer page, Grafana dashboards
-- Lyna: real devices (ESP32 and Nano 33 IoT): firmware, wiring, network setup, hardware tests and contract changes, see [firmware/README.md](firmware/README.md); structure of this README (problem, architecture diagram, data flow, topics)
 
 ## AI use
 
