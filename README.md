@@ -17,27 +17,29 @@ We chose Path A because a care home is a building with few devices and a few mes
 
 ```mermaid
 flowchart LR
-  subgraph devices
-    nano[Nano 33 IoT<br>wearable w1]
-    esp[ESP32 room1<br>DHT11 + alarm]
-    sim[Python simulator<br>simulated devices]
+  subgraph devices["Devices"]
+    nano["Nano 33 IoT<br>wearable w1"]
+    esp["ESP32 room1<br>DHT11 and alarm"]
+    sim["Python simulator<br>simulated devices"]
   end
-  subgraph pi[Raspberry Pi - docker compose]
-    mq[Mosquitto]
-    nr[Node-RED<br>6 rules]
-    db[(InfluxDB)]
-    gf[Grafana<br>2 dashboards]
+  subgraph pi["Raspberry Pi with docker compose"]
+    mq["Mosquitto"]
+    nr["Node-RED<br>6 rules"]
+    db[("InfluxDB")]
+    gf["Grafana<br>2 dashboards"]
   end
-  nano -- MQTT --> mq
-  esp -- MQTT --> mq
-  sim -- MQTT --> mq
+  tg["Telegram<br>carers"]
+  carer["Carer"]
+  nano -->|"MQTT"| mq
+  esp -->|"MQTT"| mq
+  sim -->|"MQTT"| mq
   mq --> nr
   nr --> db
   db --> gf
-  nr -- alarm_on / alarm_off --> mq
-  nr -- help_coming --> mq
-  nr --> tg[Telegram<br>carers]
-  carer[carer] -- HTTP POST /api/ack --> nr
+  nr -->|"alarm_on, alarm_off"| mq
+  nr -->|"help_coming"| mq
+  nr --> tg
+  carer -->|"HTTP POST /api/ack"| nr
 ```
 
 ## Data flow
