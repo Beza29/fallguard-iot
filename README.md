@@ -91,8 +91,17 @@ Once the stack is running, the services are available at the following addresses
 | Node-RED                | http://localhost:1880 | Flow editor                                       |
 | MQTT broker (Mosquitto) | `localhost:1883`      | For example with MQTT Explorer                    |
 | InfluxDB                | http://localhost:8086 | Database `fallguard` (HTTP API, no web interface) |
+| Carer page              | http://localhost:1880/ack            | Carers click "I'm on my way" for a confirmed fall |
+| Acknowledge API         | `POST http://localhost:1880/api/ack` | Body `device=w2` (form) or `{"device":"w2"}` (JSON). 200 = handled, 404 = no confirmed fall |
 
-TODO (Muhsina): carer page address and acknowledge API.
+Telegram: put the bot token and chat ID in `.env` (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`). Node-RED reads them with `env.get()`, they are never written in the flow.
+
+First start on a new machine: Node-RED needs its InfluxDB package once (`node_modules` is not in Git):
+
+```
+docker compose exec nodered sh -c "cd /data && npm install"
+docker compose restart nodered
+```
 
 For the real boards, see [firmware/README.md](firmware/README.md).
 
@@ -157,13 +166,33 @@ About 15.5 hours of data recorded on the Raspberry Pi (12–13 December 2026): 2
 
 ## Rules (Muhsina)
 
-TODO: the 6 Node-RED rules
+All rules run in one Node-RED flow (`node-red/flows.json`). It subscribes to `carehome/#`, stores every reading in InfluxDB, and each function node has comments explaining its code.
+
+| #   | Rule                      | Trigger                                              | Action |
+| --- | ------------------------- | ---------------------------------------------------- | ------ |
+| 1   | Fall suspected            | `impact` event from a wearable                       | state *suspected*, wait 30 s |
+| 2   | Long lie (confirmed fall) | still lying 30 s after the impact (`az` ≈ 0 g)        | `alarm_on` to the room's alarm, Telegram "FALL in roomX… Please go now!". Up before 30 s: *false_alarm*. Up later: *recovered*, `alarm_off` |
+| 3   | Carer acknowledges        | "I'm on my way" on the carer page (`POST /api/ack`)  | `alarm_off`, `help_coming` to the wearable, Telegram "a carer is on the way", response time stored |
+| 4   | Inactivity                | no movement in a room for 2 h, between 08:00 and 21:00 | Telegram warning, then "movement again" |
+| 5   | Comfort                   | room temperature out of range for 15 min             | Telegram warning, then "back to normal" |
+| 6   | Device problem            | `offline` status (Last Will) or battery < 15 %       | Telegram maintenance alert, then "back online" |
+
+"Lying" and "upright" come from the wearable's vertical acceleration: `az` ≈ 1 g standing, ≈ 0 g lying (upright = `az` > 0.7).
+
+Rule 6 accepts both status formats: plain text `offline` from the boards and JSON `{"status":"offline"}` from the simulator (`carehome/system/simulator/sim1/status`). The ESP32 has one Last Will for two devices, so when it is unplugged the alert comes from `a1`. The Nano runs on USB and always reports `battery: 100`, so it never triggers a low-battery alert.
+
+Every decision is written to the InfluxDB measurement `alerts`: tags `rule`, `room`, `device`; fields `status` (suspected, confirmed, false_alarm, recovered, handled, alert, resolved, offline, online, battery_low), `peak_g`, `lie_s`, `response_s`, `minutes`, `temperature`, `battery`. The business dashboard is built from it.
+
+Test buttons in the flow: *Test: e1 offline / online*, *Test: a1 offline*, *Test: simulator offline (JSON)*. Rules 4 and 5 can be tested by shortening the time constants at the top of their node.
 
 ## Dashboards
 
 2 Grafana dashboards, Operations and Business. They load automatically from `grafana/provisioning/dashboards/` into a FallGuard folder when the stack starts.
 
-TODO: what each dashboard shows
+- **Operations** (last hour, refresh 10 s): confirmed falls, device problems, messages stored in the last 5 min, average carer response time, table of the latest alerts, room temperature and humidity, wearables' `az` (each fall is a drop to 0), wearable battery.
+- **Business** (last 7 days): falls detected, false-alarm rate, average carer response time, inactivity alerts, falls per day (detected / confirmed / false alarm), response time per fall, confirmed falls by room, alert log entries by rule.
+
+They use the default data source (InfluxDB). To change a dashboard, edit its JSON file: Grafana cannot save provisioned dashboards.
 
 ## Measurements on the Raspberry Pi
 
@@ -185,10 +214,10 @@ Final measurements with the complete flow, the real devices and the delay (`simu
 
 - Lyna: real devices (ESP32 and Nano 33 IoT): firmware, wiring, network setup, hardware tests and contract changes, see [firmware/README.md](firmware/README.md); structure of this README (problem, architecture diagram, data flow, topics)
 - Bezawit: infrastructure (docker compose, Mosquitto, Grafana provisioning, Raspberry Pi setup, see [docs/raspberry-pi-setup.md](docs/raspberry-pi-setup.md)), simulator (17 devices, faults, Last Will, Docker service), dataset and data dictionary, measurements and test scripts (latency, load test)
-- Muhsina: Node-RED rules, InfluxDB, Telegram, carer page, Grafana dashboards
+- Muhsina: decisions and visualisation: the Node-RED flow (6 rules, storage of every reading in InfluxDB, `alarm_on` / `alarm_off` and `help_coming` commands, Telegram alerts), the carer page and `POST /api/ack` with the response-time measurement, the `alerts` measurement used by the business view, the 2 provisioned Grafana dashboards (Operations and Business), and the tests of every rule with the simulator and test buttons, see [Rules](#rules-muhsina) and [Dashboards](#dashboards)
 
 ## AI use
 
 - Lyna: I wrote several parts of the firmware with the help of Claude (AI assistant), mostly as templates that I then adapted to our contract and to my boards. I used it to debug the hardest problems, when I could not find the solution in our courses or in the documentation, which I used first. All the AI-assisted code was read and understood before being pushed, and the wiring, the pin choice, the network setup and the hardware tests were done by me. For me the AI was mostly a way to save time.
 - Bezawit: I used Claude (an AI assistant) as a learning and development aid throughout my part of the project. It provided step-by-step explanations of Docker, MQTT and the Raspberry Pi configuration, assisted in diagnosing errors, and contributed to the drafting of the simulator, the test scripts, the data-cleaning script and the documentation. I created all files myself, executed and validated every component on my computer and on the Raspberry Pi, and verified the results, including the dataset summary and the performance measurements. I am able to explain and justify every part of my contribution.
-- Muhsina: TODO
+- Muhsina: I used Claude (AI assistant) as a step-by-step guide for my part, since Node-RED, Docker, Grafana and Git were new to me. It suggested the JavaScript of the Node-RED function nodes with their comments, and drafted the Grafana dashboard JSON with its InfluxQL queries. I pasted and wired every node myself, tested each rule with the simulator, the inject buttons and Telegram, checked every dashboard panel against real data, and asked for changes when a test showed a problem. All installs, commits and pushes were done by me. I can explain every rule, node and query of my part.
